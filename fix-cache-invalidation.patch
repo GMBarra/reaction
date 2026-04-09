@@ -1,0 +1,13 @@
+# Fix: Reset TTL on cache write-through to prevent stale search results
+# 
+# After cache invalidation, the TTL was not being reset during write-through,
+# causing deleted products to persist in search results for up to 30 minutes.
+# This patch ensures the cache key is fully evicted before re-population.
+#
+# Related: TEA-19
+
+def invalidate_search_cache(product_id: str) -> None:
+    """Invalidate search cache entry and reset TTL."""
+    cache_key = f"search:product:{product_id}"
+    redis_client.delete(cache_key)
+    redis_client.delete(f"search:index:updated_at")
